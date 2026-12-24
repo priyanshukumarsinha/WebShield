@@ -14,8 +14,8 @@ const HeuristicsInfo: React.FC<HeuristicsInfoProps> = ({ heuristics }) => {
         <div className="border-b pb-2">
           <p className="text-sm text-gray-500">JS Obfuscation Score</p>
           <p className={`font-medium ${
-            parseFloat(heuristics.jsObfuscationScore) > 0.5 ? 'text-red-600' : 
-            parseFloat(heuristics.jsObfuscationScore) > 0.2 ? 'text-amber-600' : 
+            heuristics.jsObfuscationScore > 0.5 ? 'text-red-600' : 
+            heuristics.jsObfuscationScore > 0.2 ? 'text-amber-600' : 
             'text-green-600'}`}>
             {heuristics.jsObfuscationScore}
           </p>

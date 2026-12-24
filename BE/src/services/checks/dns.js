@@ -13,6 +13,11 @@ const check = async (domain) => {
     ]);
 
     // Check if using Cloudflare nameservers
+    // Every working domain has name servers, so none means it was not found
+    if (nameservers.length === 0 && mxRecords.length === 0 && txtRecords.length === 0) {
+      throw new Error('The domain was not found');
+    }
+
     const usingCloudflareNS = checkCloudflareNS(nameservers);
     
     //----------------------------------------
@@ -49,8 +54,9 @@ const resolveSafely = async (resolveFunction, domain) => {
   try {
     return await resolveFunction(domain);
   } catch (error) {
-    // Return empty array on failure (NXDOMAIN, etc.)
-    return [];
+    // "No such record" is an answer. Anything else means we could not look.
+    if (error.code === 'ENODATA' || error.code === 'ENOTFOUND') return [];
+    throw error;
   }
 };
 
@@ -91,7 +97,8 @@ const extractDnsRecords = async (txtRecords, domain) => {
       }
     }
   } catch (error) {
-    // Ignore DMARC resolution errors
+    // spfRecord may be known, but the answer as a whole is not
+    throw error;
   }
 
   return { spfRecord, dmarcRecord };

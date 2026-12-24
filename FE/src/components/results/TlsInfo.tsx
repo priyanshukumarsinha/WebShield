@@ -42,11 +42,6 @@ const TlsInfo: React.FC<TlsInfoProps> = ({ tls }) => {
           <p className="font-medium">{tls.tlsVersion}</p>
         </div>
         
-        <div className="border-b pb-2">
-          <p className="text-sm text-gray-500">CT Log Entries</p>
-          <p className="font-medium">{tls.ctLogEntries}</p>
-        </div>
-        
         <div className="border-b pb-2 md:col-span-2">
           <p className="text-sm text-gray-500">Ciphers</p>
           <div className="font-medium font-mono text-sm bg-gray-50 p-2 rounded mt-1 overflow-x-auto">

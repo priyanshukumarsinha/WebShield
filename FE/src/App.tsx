@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import DomainScanForm from './components/DomainScanForm';
 import ScanResults from './components/ScanResults';
 import type { ScanResult, Recommendation } from './types';
 import { generateRecommendations } from './utils/recommendationGenerator';
-import { EXAMPLE_COM_DATA } from './utils/mockData';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
 function App() {
   const [domain, setDomain] = useState<string>('');
@@ -20,7 +21,7 @@ function App() {
       try {
         const parsedScan = JSON.parse(savedScan) as ScanResult;
         setScanResult(parsedScan);
-        setDomain(parsedScan ? 'example.com' : '');
+        setDomain(parsedScan.domain || '');
         if (parsedScan) {
           setRecommendations(generateRecommendations(parsedScan.contributions));
         }
@@ -36,22 +37,12 @@ function App() {
     setDomain(domainToScan);
 
     try {
-      // For demo purposes using mock data for example.com
-      if (domainToScan === 'example.com') {
-        setTimeout(() => {
-          setScanResult(EXAMPLE_COM_DATA);
-          setRecommendations(generateRecommendations(EXAMPLE_COM_DATA.contributions));
-          localStorage.setItem('lastScan', JSON.stringify(EXAMPLE_COM_DATA));
-          setIsLoading(false);
-        }, 1500);
-        return;
-      }
 
-      // Real API call for other domains
-      const response = await fetch(`http://localhost:3000/score?domain=${encodeURIComponent(domainToScan)}`);
+      const response = await fetch(`${API_URL}/score?domain=${encodeURIComponent(domainToScan)}`);
       
       if (!response.ok) {
-        throw new Error(`HTTP error ${response.status}`);
+        const problem = await response.json().catch(() => null);
+        throw new Error(problem?.error?.message || 'The scan did not finish');
       }
       
       const data = await response.json() as ScanResult;
@@ -60,7 +51,11 @@ function App() {
       localStorage.setItem('lastScan', JSON.stringify(data));
     } catch (err) {
       console.error('Error scanning domain', err);
-      setError('Failed to scan domain. Please check if the backend is running at http://localhost:3000.');
+      setError(
+        err instanceof TypeError
+          ? 'The scanner could not be reached. Please try again later.'
+          : (err as Error).message
+      );
       setScanResult(null);
     } finally {
       setIsLoading(false);

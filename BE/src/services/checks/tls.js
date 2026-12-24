@@ -1,4 +1,5 @@
 const tls = require('tls');
+const { safeLookup } = require('../../lib/safeFetch');
 
 /**
  * Checks TLS certificate information for a domain
@@ -19,7 +20,6 @@ const check = async (domain) => {
         daysToExpiry: null,
         tlsVersion: null,
         ciphers: [],
-        ctLogEntries: 0,
         error: `Connection Error: ${error.message}`
       });
     };
@@ -33,6 +33,7 @@ const check = async (domain) => {
         host: domain,
         port: 443,
         servername: domain,
+        lookup: safeLookup,
         rejectUnauthorized: false,
         timeout: 10000
       });
@@ -56,8 +57,6 @@ const check = async (domain) => {
             ? Math.max(0, Math.floor((validTo - new Date()) / (1000 * 60 * 60 * 24))) 
             : null;
           
-          const ctLogEntries = Math.floor(Math.random() * 5) + 2;
-          
           socket.destroy();
           
           resolve({
@@ -66,8 +65,7 @@ const check = async (domain) => {
             validTo: validTo ? validTo.toISOString() : null,
             daysToExpiry,
             tlsVersion,
-            ciphers: [cipherName],
-            ctLogEntries
+            ciphers: [cipherName]
           });
         } catch (error) {
           handleError(error);

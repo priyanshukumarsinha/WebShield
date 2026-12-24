@@ -7,7 +7,7 @@ interface ThreatFeedsInfoProps {
 }
 
 const ThreatFeedsInfo: React.FC<ThreatFeedsInfoProps> = ({ threatFeeds }) => {
-  const noThreatDetected = !threatFeeds.phishTank && !threatFeeds.openPhish && !threatFeeds.urlHaus;
+  const noThreatDetected = threatFeeds.phishTank === false && threatFeeds.openPhish === false && threatFeeds.urlHaus === false;
 
   return (
     <div className="bg-white rounded-lg shadow-md p-6 mb-6">
@@ -32,7 +32,7 @@ const ThreatFeedsInfo: React.FC<ThreatFeedsInfoProps> = ({ threatFeeds }) => {
       
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="border-b pb-2">
-          <p className="text-sm text-gray-500">PhishTank</p>
+          <p className="text-sm text-gray-500">Phishing list</p>
           <p className={`font-medium ${threatFeeds.phishTank ? 'text-red-600' : 'text-green-600'}`}>
             {formatYesNo(threatFeeds.phishTank)}
           </p>
@@ -40,14 +40,14 @@ const ThreatFeedsInfo: React.FC<ThreatFeedsInfoProps> = ({ threatFeeds }) => {
         
         <div className="border-b pb-2">
           <p className="text-sm text-gray-500">OpenPhish</p>
-          <p className={`font-medium ${threatFeeds.openPhish ? 'text-red-600' : 'text-green-600'}`}>
+          <p className={`font-medium ${threatFeeds.openPhish === null ? 'text-gray-500' : threatFeeds.openPhish ? 'text-red-600' : 'text-green-600'}`}>
             {formatYesNo(threatFeeds.openPhish)}
           </p>
         </div>
         
         <div className="border-b pb-2">
           <p className="text-sm text-gray-500">URLhaus</p>
-          <p className={`font-medium ${threatFeeds.urlHaus ? 'text-red-600' : 'text-green-600'}`}>
+          <p className={`font-medium ${threatFeeds.urlHaus === null ? 'text-gray-500' : threatFeeds.urlHaus ? 'text-red-600' : 'text-green-600'}`}>
             {formatYesNo(threatFeeds.urlHaus)}
           </p>
         </div>

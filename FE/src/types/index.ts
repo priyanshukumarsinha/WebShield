@@ -1,6 +1,8 @@
 export interface ScanResult {
+  domain: string;
   maliciousScore: number;
   contributions: Contribution[];
+  notChecked: string[];
   whois: Whois;
   dns: Dns;
   tls: Tls;
@@ -26,7 +28,7 @@ export interface Whois {
   expirationDate: string | null;
   nameServers: string[];
   status: string[];
-  ageDays: number;
+  ageDays: number | null;
 }
 
 export interface Dns {
@@ -48,7 +50,6 @@ export interface Tls {
   daysToExpiry: number;
   tlsVersion: string;
   ciphers: string[];
-  ctLogEntries: number;
 }
 
 export interface Headers {
@@ -65,18 +66,17 @@ export interface Network {
   asn: string;
   asName: string;
   country: string;
-  rblBlacklisted: boolean;
-  passiveDnsCount: number;
+  rblBlacklisted: boolean | null;
 }
 
 export interface ThreatFeeds {
   phishTank: boolean;
-  openPhish: boolean;
-  urlHaus: boolean;
+  openPhish: boolean | null;
+  urlHaus: boolean | null;
 }
 
 export interface Heuristics {
-  jsObfuscationScore: string;
+  jsObfuscationScore: number;
   redirectChainLength: number;
   externalFormDestinations: number;
 }

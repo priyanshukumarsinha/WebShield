@@ -19,7 +19,7 @@ const WhoisInfo: React.FC<WhoisInfoProps> = ({ whois }) => {
         
         <div className="border-b pb-2">
           <p className="text-sm text-gray-500">Domain Age</p>
-          <p className="font-medium">{whois.ageDays} days</p>
+          <p className="font-medium">{whois.ageDays === null ? 'Could not check' : `${whois.ageDays} days`}</p>
         </div>
         
         <div className="border-b pb-2">

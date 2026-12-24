@@ -31,7 +31,7 @@ const check = async (domain) => {
       expirationDate: expirationDate ? expirationDate.toISOString() : null,
       nameServers,
       status,
-      ageDays: ageDays || 0
+      ageDays
     };
   } catch (error) {
     console.error('WHOIS error:', error.message);
@@ -42,7 +42,7 @@ const check = async (domain) => {
       expirationDate: null,
       nameServers: [],
       status: [],
-      ageDays: 0,
+      ageDays: null,
       error: `WHOIS Error: ${error.message}`
     };
   }
@@ -61,7 +61,8 @@ const normalizeDate = (dateStr) => {
   
   // Try to parse the date
   try {
-    return new Date(dateStr);
+    const date = new Date(dateStr);
+    return Number.isNaN(date.getTime()) ? null : date;
   } catch (e) {
     console.warn(`Could not parse date: ${dateStr}`);
     return null;
