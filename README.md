@@ -82,6 +82,8 @@ Run `npm test` in `BE` and in `FE`. They need no keys and no internet.
 
 To look for false alarms on real sites, run `node scripts/checkList.js` in `BE`. This one uses the internet.
 
+Speed measurements, with the setup and what they mean, are in [docs/LOAD_TEST.md](docs/LOAD_TEST.md).
+
 ## Known limits
 
 - Shared reports are files on the server, so it needs a disk that is kept. A serverless host would lose them.
