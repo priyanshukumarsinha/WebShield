@@ -72,6 +72,10 @@ The API reads these from `BE/.env`. Copy `BE/.env.sample` to start. Checks witho
 
 When the site is online, build it with `VITE_API_URL` set to the address of the API.
 
+## Put it online
+
+[deploy/README.md](deploy/README.md) runs the API on a small server with Docker and HTTPS.
+
 ## Tests
 
 Run `npm test` in `BE` and in `FE`. They need no keys and no internet.

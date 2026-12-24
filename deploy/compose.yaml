@@ -1,0 +1,91 @@
+# Three small backends on one server. Only Caddy can be reached from outside.
+# It gets the HTTPS certificates by itself and passes each address to its backend.
+name: projects
+
+x-defaults: &defaults
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  caddy:
+    <<: *defaults
+    image: caddy:2
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      WEBSHIELD_HOST: ${WEBSHIELD_HOST:?}
+      HTTP_SERVER_HOST: ${HTTP_SERVER_HOST:?}
+      SPLITPAY_HOST: ${SPLITPAY_HOST:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # certificates. Losing them means asking for new ones
+      - caddy-config:/config
+    networks: [web]
+
+  webshield:
+    <<: *defaults
+    build: ../BE
+    environment:
+      TRUST_PROXY: 1
+      GOOGLE_SAFE_BROWSING_KEY: ${GOOGLE_SAFE_BROWSING_KEY:-}
+      VIRUSTOTAL_API_KEY: ${VIRUSTOTAL_API_KEY:-}
+    volumes: ["webshield-reports:/reports"]
+    networks: [web]
+    mem_limit: 400m # the phishing list is large
+
+  http-server:
+    <<: *defaults
+    build: ../../HTTP-Server
+    networks: [web]
+    read_only: true
+    cap_drop: [ALL]
+    mem_limit: 64m
+
+  splitpay:
+    <<: *defaults
+    profiles: [splitpay]
+    build: ../../SplitPay_Backend
+    environment:
+      DATABASE_URL: mysql://splitpay:${SPLITPAY_DB_PASSWORD}@mysql:3306/splitpay
+      CORS_ORIGIN: ${SPLITPAY_SITE:-}
+      ACCESS_TOKEN_SECRET: ${ACCESS_TOKEN_SECRET:-}
+      ACCESS_TOKEN_EXPIRY: 1d
+      REFRESH_TOKEN_SECRET: ${REFRESH_TOKEN_SECRET:-}
+      REFERSH_TOKEN_EXPIRY: 10d
+    depends_on:
+      mysql: { condition: service_healthy }
+    networks: [web, data]
+    mem_limit: 400m
+
+  mysql:
+    <<: *defaults
+    profiles: [splitpay]
+    image: mysql:8.4
+    command: --performance-schema=OFF --innodb-buffer-pool-size=64M # fits a small server
+    environment:
+      MYSQL_DATABASE: splitpay
+      MYSQL_USER: splitpay
+      MYSQL_PASSWORD: ${SPLITPAY_DB_PASSWORD}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes: ["mysql-data:/var/lib/mysql"]
+    healthcheck:
+      # the $$ leaves the name for the container, so the password is not in the command
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h127.0.0.1 -usplitpay -e "select 1" splitpay']
+      interval: 10s
+      retries: 12
+      start_period: 60s
+    networks: [data] # not on the web network, so only SplitPay can reach it
+    mem_limit: 700m
+
+networks:
+  web:
+  data:
+    internal: true
+
+volumes:
+  caddy-data:
+  caddy-config:
+  webshield-reports:
+  mysql-data:

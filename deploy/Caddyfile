@@ -1,0 +1,23 @@
+(common) {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+}
+
+{$WEBSHIELD_HOST} {
+	import common
+	reverse_proxy webshield:3000
+}
+
+{$HTTP_SERVER_HOST} {
+	import common
+	reverse_proxy http-server:6969
+}
+
+{$SPLITPAY_HOST} {
+	import common
+	reverse_proxy splitpay:3000
+}
