@@ -8,9 +8,12 @@ interface ContributionsTableProps {
 const ContributionsTable: React.FC<ContributionsTableProps> = ({ contributions }) => {
   return (
     <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-      <h2 className="text-xl font-semibold text-gray-800 mb-4">Risk Contributions</h2>
+      <h2 className="text-xl font-semibold text-gray-800 mb-4">Why This Score</h2>
+      {contributions.length === 0 && (
+        <p className="text-sm text-gray-600">None of the checks that ran found a warning sign.</p>
+      )}
       
-      <div className="overflow-x-auto">
+      <div className={contributions.length === 0 ? 'hidden' : 'overflow-x-auto'}>
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
@@ -21,7 +24,7 @@ const ContributionsTable: React.FC<ContributionsTableProps> = ({ contributions }
                 Description
               </th>
               <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Weight
+                Points
               </th>
             </tr>
           </thead>

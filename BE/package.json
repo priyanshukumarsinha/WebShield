@@ -9,15 +9,12 @@
     "test": "node --test"
   },
   "dependencies": {
-    "adm-zip": "^0.5.10",
     "axios": "^1.6.0",
     "cheerio": "^1.2.0",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
     "express": "^4.18.2",
-    "form-data": "^4.0.0",
-    "mongodb": "^6.3.0",
-    "qs": "^6.11.2",
+    "express-rate-limit": "^7.5.1",
     "tldts": "^6.0.11",
     "whois-json": "^2.0.4"
   },

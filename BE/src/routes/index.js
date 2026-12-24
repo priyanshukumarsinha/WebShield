@@ -1,15 +1,31 @@
 const express = require('express');
-const scoreController = require('../controllers/scoreController');
+const { rateLimit } = require('express-rate-limit');
+const { createController } = require('../controllers/scoreController');
 const { validateDomain } = require('../middleware/validation');
 
-const router = express.Router();
+// Every scan calls about ten outside services, so one person cannot run them without end
+const limitTo = (limit) =>
+  rateLimit({
+    windowMs: 60 * 1000,
+    limit,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { error: { message: 'Too many scans. Please wait a minute and try again.' } }
+  });
 
-// Domain score endpoint
-router.get('/score', validateDomain, scoreController.getDomainScore);
+const createRoutes = (controller = createController()) => {
+  const router = express.Router();
 
-// Health check
-router.get('/health', (req, res) => {
-  res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
-});
+  router.get('/score', limitTo(10), validateDomain, controller.getDomainScore);
+  router.post('/reports/:id', limitTo(10), controller.shareReport);
+  router.get('/reports/:id', limitTo(60), controller.getReport);
 
-module.exports = router;
+  // Health check
+  router.get('/health', (req, res) => {
+    res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
+  });
+
+  return router;
+};
+
+module.exports = { createRoutes };

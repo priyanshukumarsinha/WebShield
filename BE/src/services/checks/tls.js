@@ -18,6 +18,7 @@ const check = async (domain) => {
         validFrom: null,
         validTo: null,
         daysToExpiry: null,
+        trusted: null,
         tlsVersion: null,
         ciphers: [],
         error: `Connection Error: ${error.message}`
@@ -44,6 +45,8 @@ const check = async (domain) => {
         try {
           const cert = socket.getPeerCertificate(true);
           const tlsVersion = socket.getProtocol();
+          // false when the certificate is self-made, expired or for another site
+          const trusted = socket.authorized;
           const cipherName = socket.getCipher().name;
           
           const issuer = cert.issuer && cert.issuer.O 
@@ -64,6 +67,7 @@ const check = async (domain) => {
             validFrom: validFrom ? validFrom.toISOString() : null,
             validTo: validTo ? validTo.toISOString() : null,
             daysToExpiry,
+            trusted,
             tlsVersion,
             ciphers: [cipherName]
           });

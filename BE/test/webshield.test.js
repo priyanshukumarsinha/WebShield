@@ -46,7 +46,7 @@ test('redirects are followed and counted', async () => {
 test('page content is read for real', async () => {
   const look = (html) => load('heuristics')('shop.com', { url: 'https://shop.com/', redirects: 0, html });
   const clean = await look('<form action="/pay"></form><form action="https://pay.shop.com/x"></form><script>console.log("hi")</script>');
-  assert.deepEqual(clean, { jsObfuscationScore: 0, redirectChainLength: 0, externalFormDestinations: 0 });
+  assert.deepEqual(clean, { servedOverHttps: true, jsObfuscationScore: 0, redirectChainLength: 0, externalFormDestinations: 0 });
   const bad = await look('<form action="https://evil.net/x"></form><script>eval(atob("eA==")); String.fromCharCode(1)</script>');
   assert.equal(bad.externalFormDestinations, 1);
   assert.ok(bad.jsObfuscationScore > 0.5);
@@ -92,9 +92,9 @@ test('popularity and VirusTotal reports are read correctly', async () => {
 const safeSite = () => ({
   safeBrowsing: { safeBrowsingFlagged: false }, phishTank: { phishTankFlagged: false },
   whois: { ageDays: 4000 }, dns: { spfRecord: 'v=spf1', dmarcRecord: 'v=DMARC1', usingCloudflareNS: true },
-  tls: { daysToExpiry: 60 }, headers: { hsts: true, csp: true, xFrameOptions: true },
+  tls: { daysToExpiry: 60, trusted: true }, headers: { hsts: true, csp: true, xFrameOptions: true },
   network: { rblBlacklisted: false }, threatFeeds: { openPhish: false, urlHaus: false },
-  heuristics: { jsObfuscationScore: 0, redirectChainLength: 1, externalFormDestinations: 0 },
+  heuristics: { servedOverHttps: true, jsObfuscationScore: 0, redirectChainLength: 1, externalFormDestinations: 0 },
   virusTotal: { enginesFlagged: 0 }, trancoRank: { rank: 0 }
 });
 

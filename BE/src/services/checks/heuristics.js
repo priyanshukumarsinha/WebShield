@@ -1,5 +1,8 @@
 const cheerio = require('cheerio');
-const { getDomain } = require('tldts');
+const tldts = require('tldts');
+
+// a.vercel.app and b.vercel.app belong to different people
+const getDomain = (url) => tldts.getDomain(url, { allowPrivateDomains: true });
 
 // Each sign is common in hidden scripts and rare in ordinary ones
 const SIGNS = [
@@ -37,12 +40,14 @@ const check = async (domain, page) => {
       }
     });
     return {
+      servedOverHttps: url.startsWith('https:'),
       jsObfuscationScore: scoreScripts(scripts),
       redirectChainLength: redirects,
       externalFormDestinations: outside.size
     };
   } catch (error) {
     return {
+      servedOverHttps: null,
       jsObfuscationScore: 0,
       redirectChainLength: 0,
       externalFormDestinations: 0,

@@ -31,7 +31,8 @@ const check = async (domain) => {
       expirationDate: expirationDate ? expirationDate.toISOString() : null,
       nameServers,
       status,
-      ageDays
+      ageDays,
+      ...(ageDays === null && { error: 'The registry did not give a creation date' })
     };
   } catch (error) {
     console.error('WHOIS error:', error.message);

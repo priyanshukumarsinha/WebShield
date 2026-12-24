@@ -1,66 +1,65 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import DomainScanForm from './components/DomainScanForm';
 import ScanResults from './components/ScanResults';
-import type { ScanResult, Recommendation } from './types';
+import ScanHistory from './components/ScanHistory';
+import ShareReport from './components/ShareReport';
+import type { ScanResult } from './types';
+import { openReport, scanSite } from './utils/api';
+import { addToHistory, clearHistory, readHistory } from './utils/history';
 import { generateRecommendations } from './utils/recommendationGenerator';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
-
 function App() {
-  const [domain, setDomain] = useState<string>('');
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [scanning, setScanning] = useState('');
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
-  const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
+  const [isShared, setIsShared] = useState(false);
+  const [history, setHistory] = useState<ScanResult[]>(() => readHistory(localStorage));
   const [error, setError] = useState<string | null>(null);
 
-  // Load saved scan data when the app loads
-  useEffect(() => {
-    const savedScan = localStorage.getItem('lastScan');
-    if (savedScan) {
-      try {
-        const parsedScan = JSON.parse(savedScan) as ScanResult;
-        setScanResult(parsedScan);
-        setDomain(parsedScan.domain || '');
-        if (parsedScan) {
-          setRecommendations(generateRecommendations(parsedScan.contributions));
-        }
-      } catch (err) {
-        console.error('Error parsing saved scan data', err);
-      }
-    }
-  }, []);
-
-  const handleScan = async (domainToScan: string) => {
-    setIsLoading(true);
+  // Shows one result at a time, and drops an answer that arrives after a newer request
+  const latest = useRef(0);
+  const show = async (name: string, load: () => Promise<ScanResult>, shared = false) => {
+    const request = ++latest.current;
+    setScanning(name);
     setError(null);
-    setDomain(domainToScan);
-
+    setScanResult(null);
+    setIsShared(shared);
     try {
-
-      const response = await fetch(`${API_URL}/score?domain=${encodeURIComponent(domainToScan)}`);
-      
-      if (!response.ok) {
-        const problem = await response.json().catch(() => null);
-        throw new Error(problem?.error?.message || 'The scan did not finish');
-      }
-      
-      const data = await response.json() as ScanResult;
-      setScanResult(data);
-      setRecommendations(generateRecommendations(data.contributions));
-      localStorage.setItem('lastScan', JSON.stringify(data));
+      const result = await load();
+      if (request !== latest.current) return;
+      setScanResult(result);
+      if (!shared) setHistory(addToHistory(localStorage, result));
     } catch (err) {
-      console.error('Error scanning domain', err);
-      setError(
-        err instanceof TypeError
-          ? 'The scanner could not be reached. Please try again later.'
-          : (err as Error).message
-      );
-      setScanResult(null);
+      if (request === latest.current) setError((err as Error).message);
     } finally {
-      setIsLoading(false);
+      if (request === latest.current) setScanning('');
     }
   };
+
+  // A shared link opens the saved report, not a new scan
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('report');
+    if (id) show('the shared report', () => openReport(id), true);
+  }, []);
+
+  // Leaves the shared address behind, so the page matches what is on screen
+  const forgetLink = () => window.history.replaceState(null, '', window.location.pathname);
+
+  const handleScan = (domain: string) => {
+    forgetLink();
+    show(domain, () => scanSite(domain));
+  };
+
+  const handleOpen = (scan: ScanResult) => {
+    forgetLink();
+    latest.current++;
+    setScanning('');
+    setError(null);
+    setIsShared(false);
+    setScanResult(scan);
+  };
+
+  const isLoading = scanning !== '';
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -71,7 +70,7 @@ function App() {
             <h1 className="text-4xl font-bold text-white">WebShield</h1>
           </div>
           <p className="text-center text-blue-100 mt-2">
-            Comprehensive security analysis for web domains
+            See how risky a website looks, and why, before you trust it
           </p>
         </div>
       </div>
@@ -96,29 +95,37 @@ function App() {
                 </div>
               </div>
             )}
+            <ScanHistory scans={history} onOpen={handleOpen} onClear={() => setHistory(clearHistory(localStorage))} />
           </div>
 
           {isLoading && (
             <div className="flex justify-center items-center py-12">
               <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-blue-500"></div>
-              <span className="ml-4 text-lg text-gray-600">Scanning {domain}...</span>
+              <span className="ml-4 text-lg text-gray-600">{isShared ? `Opening ${scanning}...` : `Scanning ${scanning}...`}</span>
             </div>
           )}
 
-          {!isLoading && scanResult && domain && (
+          {!isLoading && scanResult && (
             <div className="mb-8">
               <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-                <h2 className="text-2xl font-bold text-gray-800 mb-2 flex items-center">
-                  Results for: <span className="ml-2 text-blue-600">{domain}</span>
+                <h2 className="text-2xl font-bold text-gray-800 mb-2 break-words">
+                  Results for: <span className="text-blue-600">{scanResult.domain}</span>
                 </h2>
                 <p className="text-gray-600">
                   Scanned at: {new Date(scanResult.timestamps.scannedAt).toLocaleString()}
+                  {isShared && '. This is a saved report, so scan the site again for its present state.'}
                 </p>
+                {scanResult.hostedOn && (
+                  <p className="mt-2 text-sm text-amber-800">
+                    Anyone can get an address on {scanResult.hostedOn}, so a well-known ending says nothing about who runs this site.
+                  </p>
+                )}
+                {!isShared && <ShareReport key={scanResult.id} id={scanResult.id} />}
               </div>
               
               <ScanResults 
                 result={scanResult} 
-                recommendations={recommendations}
+                recommendations={generateRecommendations(scanResult.contributions)}
               />
             </div>
           )}
@@ -128,7 +135,7 @@ function App() {
       <footer className="mt-auto py-6 bg-gray-800 text-white">
         <div className="container mx-auto px-4">
           <p className="text-center text-gray-400 text-sm">
-            WebShield &copy; {new Date().getFullYear()} - Advanced Domain Security Analysis
+            WebShield &copy; {new Date().getFullYear()}. Made by Priyanshu Kumar Sinha, Sneha, Vishrutha and Adithi
           </p>
         </div>
       </footer>

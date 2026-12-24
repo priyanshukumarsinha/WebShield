@@ -1,4 +1,5 @@
 import React from 'react';
+import { riskOf } from '../utils/risk';
 import type { ScanResult, Recommendation } from '../types';
 import MaliciousScore from './results/MaliciousScore';
 import ContributionsTable from './results/ContributionsTable';
@@ -19,6 +20,18 @@ interface ScanResultsProps {
   recommendations: Recommendation[];
 }
 
+// A check that failed has no figures. Showing its empty ones would look like a good result.
+const Card: React.FC<{ title: string; error?: string; children: React.ReactNode }> = ({ title, error, children }) => {
+  if (!error) return <>{children}</>;
+  return (
+    <div className="bg-white rounded-lg shadow-md p-6 mb-6">
+      <h2 className="text-xl font-semibold text-gray-800 mb-4">{title}</h2>
+      <p className="font-medium text-gray-700">Could not check</p>
+      <p className="mt-1 break-words text-sm text-gray-500">{error}</p>
+    </div>
+  );
+};
+
 const ScanResults: React.FC<ScanResultsProps> = ({ result, recommendations }) => {
   const notChecked = result.notChecked ?? [];
 
@@ -36,26 +49,42 @@ const ScanResults: React.FC<ScanResultsProps> = ({ result, recommendations }) =>
       )}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="lg:col-span-2">
-          <MaliciousScore score={result.maliciousScore} />
+          <MaliciousScore score={result.maliciousScore} risk={riskOf(result)} />
         </div>
         
         <div className="lg:col-span-2">
           <ContributionsTable contributions={result.contributions} />
         </div>
         
-        <WhoisInfo whois={result.whois} />
-        <DnsInfo dns={result.dns} />
+        <Card title="WHOIS Information" error={result.whois.error}>
+          <WhoisInfo whois={result.whois} />
+        </Card>
+        <Card title="DNS Records" error={result.dns.error}>
+          <DnsInfo dns={result.dns} />
+        </Card>
         
-        <TlsInfo tls={result.tls} />
-        <HeadersInfo headers={result.headers} />
+        <Card title="Certificate" error={result.tls.error}>
+          <TlsInfo tls={result.tls} />
+        </Card>
+        <Card title="Security Headers" error={result.headers.error}>
+          <HeadersInfo headers={result.headers} />
+        </Card>
         
-        <NetworkInfo network={result.network} />
+        <Card title="Server Address" error={result.network.error}>
+          <NetworkInfo network={result.network} />
+        </Card>
         <ThreatFeedsInfo threatFeeds={result.threatFeeds} />
         
-        <HeuristicsInfo heuristics={result.heuristics} />
-        <VirusTotalInfo virusTotal={result.virusTotal} />
+        <Card title="Page Content" error={result.heuristics.error}>
+          <HeuristicsInfo heuristics={result.heuristics} />
+        </Card>
+        <Card title="VirusTotal" error={result.virusTotal.error}>
+          <VirusTotalInfo virusTotal={result.virusTotal} />
+        </Card>
         
-        <TrancoRankInfo trancoRank={result.trancoRank} />
+        <Card title="Domain Reputation" error={result.trancoRank.error}>
+          <TrancoRankInfo trancoRank={result.trancoRank} />
+        </Card>
         <TimestampInfo timestamps={result.timestamps} />
         
         <div className="lg:col-span-2">

@@ -1,23 +1,20 @@
-
-
-
 const express = require('express');
-const cors = require('cors'); // ← Import cors
-const routes = require('./routes');
+const cors = require('cors');
+const { createRoutes } = require('./routes');
 const { errorHandler } = require('./middleware/errorHandler');
 
-const app = express();
+const createApp = (controller) => {
+  const app = express();
 
-// Middleware
-app.use(cors()); // ← Enable CORS
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+  // Behind a proxy such as nginx, every visitor seems to have the proxy's address.
+  // Set TRUST_PROXY to the number of proxies, or the scan limit is shared by everyone.
+  app.set('trust proxy', Number(process.env.TRUST_PROXY) || 0);
 
-// Routes
-app.use('/', routes);
+  app.use(cors());
+  app.use('/', createRoutes(controller));
+  app.use(errorHandler);
 
-// Error handling
-app.use(errorHandler);
+  return app;
+};
 
-module.exports = app;
-
+module.exports = { createApp };

@@ -28,8 +28,8 @@ const calculateScore = (results) => {
   // Someone has already reported it
   add(safeBrowsing.safeBrowsingFlagged, 'Google Safe Browsing', 'Domain flagged by Google Safe Browsing', 50);
   add(phishTank.phishTankFlagged, 'Phishing list', 'Domain is on a public phishing list', 40);
-  add(threatFeeds.openPhish === true, 'OpenPhish', 'Domain is on the OpenPhish list', 40);
-  add(threatFeeds.urlHaus === true, 'URLhaus', 'Domain is on the URLhaus malware list', 40);
+  add(threatFeeds.openPhish === true, 'OpenPhish', 'A page on this address is on the OpenPhish list', 40);
+  add(threatFeeds.urlHaus === true, 'URLhaus', 'A page on this address is on the URLhaus malware list', 40);
   add(virusTotal.enginesFlagged > 0, 'VirusTotal Detection',
     `Flagged by ${virusTotal.enginesFlagged} security engines`, virusTotal.enginesFlagged > 2 ? 40 : 15);
   add(network.rblBlacklisted === true, 'IP Blacklisted', 'Server address is on the Spamhaus blacklist', 20);
@@ -39,7 +39,11 @@ const calculateScore = (results) => {
     'Domain Age', `Recently created domain (${whois.ageDays} days)`, 20);
   add(worked('tls') && tls.daysToExpiry !== null && tls.daysToExpiry < 7,
     'SSL Expiry', `Certificate has expired or expires soon (${tls.daysToExpiry} days left)`, 15);
+  add(worked('tls') && tls.trusted === false && tls.daysToExpiry >= 7,
+    'Untrusted Certificate', 'Browsers do not trust this certificate for this address', 20);
   if (worked('heuristics')) {
+    add(heuristics.servedOverHttps === false,
+      'No HTTPS', 'The site opens without encryption, so others can read what you type', 15);
     add(heuristics.jsObfuscationScore > 0.5,
       'JS Obfuscation', `Scripts look deliberately hidden (${heuristics.jsObfuscationScore})`, 15);
     add(heuristics.redirectChainLength > 3,
