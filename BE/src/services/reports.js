@@ -3,6 +3,7 @@ const path = require('path');
 
 const KEEP_MS = 30 * 24 * 60 * 60 * 1000;
 const LIMIT = 5000;
+const CLEAN_EVERY_MS = 60 * 1000;
 const isId = (id) => /^[0-9a-f]{24}$/.test(id); // also keeps "../" out of the file name
 
 /**
@@ -12,7 +13,12 @@ const isId = (id) => /^[0-9a-f]{24}$/.test(id); // also keeps "../" out of the f
 const createReports = (folder, now = Date.now) => {
   const fileOf = (id) => path.join(folder, `${id}.json`);
 
+  let cleaned = -Infinity;
+
+  // Looks at every file, so it runs at most once a minute and never twice at the same time
   const removeOld = async () => {
+    if (now() - cleaned < CLEAN_EVERY_MS) return;
+    cleaned = now();
     const files = await Promise.all(
       (await fs.readdir(folder)).map(async (name) => {
         const file = path.join(folder, name);

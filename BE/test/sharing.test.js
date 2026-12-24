@@ -96,6 +96,17 @@ test('reports last 30 days and only real report names are read', async () => {
   assert.equal(fs.existsSync(path.join(dir, 'reports', `${idOf('a')}.json`)), false);
 });
 
+test('many people can share at the same time while old reports are deleted', async () => {
+  const dir = folder();
+  for (let i = 0; i < 1000; i++) fs.writeFileSync(path.join(dir, `${i}.json`), '{}');
+  const reports = createReports(dir, () => Date.now() + 31 * DAY);
+  await Promise.all(Array.from({ length: 20 }, async (_, i) => {
+    await new Promise((resolve) => setTimeout(resolve, i)); // so that one looks at files while another deletes them
+    await reports.save({ id: String(i).padStart(24, '0') });
+  }));
+  assert.equal(fs.existsSync(path.join(dir, '0.json')), false);
+});
+
 test('over the network: scan, share, open the report, and hit the limit', async (t) => {
   const quiet = console.error; console.error = () => {};
   const scan = async ({ host }) => {
