@@ -10,7 +10,7 @@ export const formatDate = (dateString: string | null): string => {
       hour: '2-digit',
       minute: '2-digit'
     });
-  } catch (error) {
+  } catch {
     return 'Invalid date';
   }
 };
@@ -29,7 +29,8 @@ export const formatScoreBgColor = (score: number): string => {
   return 'bg-red-500';
 };
 
-export const formatYesNo = (value: boolean): string => {
+export const formatYesNo = (value: boolean | null): string => {
+  if (value === null) return 'Could not check';
   return value ? 'Yes' : 'No';
 };
 

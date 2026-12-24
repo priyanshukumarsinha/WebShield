@@ -1,143 +1,45 @@
-const safeBrowsingService = require('./checks/safeBrowsing');
-const phishTankService = require('./checks/phishTank');
-const whoisService = require('./checks/whois');
-const dnsService = require('./checks/dns');
-const tlsService = require('./checks/tls');
-const headersService = require('./checks/headers');
-const networkService = require('./checks/network');
-const threatFeedsService = require('./checks/threatFeeds');
-const heuristicsService = require('./checks/heuristics');
+const { openPage, refusePrivate } = require('../lib/safeFetch');
 const { calculateScore } = require('./scoring');
-const virusTotalService = require('./checks/virusTotal');
-const trancoRankService = require('./checks/trancoRank');
 
+const checks = {
+  safeBrowsing: require('./checks/safeBrowsing'),
+  phishTank: require('./checks/phishTank'),
+  whois: require('./checks/whois'),
+  dns: require('./checks/dns'),
+  tls: require('./checks/tls'),
+  headers: require('./checks/headers'),
+  network: require('./checks/network'),
+  threatFeeds: require('./checks/threatFeeds'),
+  heuristics: require('./checks/heuristics'),
+  virusTotal: require('./checks/virusTotal'),
+  trancoRank: require('./checks/trancoRank')
+};
 
 /**
- * Main domain scanning service that orchestrates all security checks
+ * Runs every check at the same time, then works out the score
  */
 const scanDomain = async (domain) => {
-  console.log(`Starting comprehensive scan for domain: ${domain}`);
-  
-  try {
-    // Run all checks in parallel
-    // const [
-    //   safeBrowsing,
-    //   phishTank,
-    //   whois,
-    //   dns,
-    //   tls,
-    //   headers,
-    //   network,
-    //   threatFeeds,
-    //   heuristics
-    // ] = await Promise.all([
-    //   safeBrowsingService.check(domain),
-    //   phishTankService.check(domain),
-    //   whoisService.check(domain),
-    //   dnsService.check(domain),
-    //   tlsService.check(domain),
-    //   headersService.check(domain),
-    //   networkService.check(domain),
-    //   threatFeedsService.check(domain),
-    //   heuristicsService.check(domain)
-    // ]);
+  await refusePrivate(domain);
 
-    const [
-  safeBrowsing,
-  phishTank,
-  whois,
-  dns,
-  tls,
-  headers,
-  network,
-  threatFeeds,
-  heuristics,
-  virusTotal,
-  trancoRank
-] = await Promise.all([
-  safeBrowsingService.check(domain),
-  phishTankService.check(domain),
-  whoisService.check(domain),
-  dnsService.check(domain),
-  tlsService.check(domain),
-  headersService.check(domain),
-  networkService.check(domain),
-  threatFeedsService.check(domain),
-  heuristicsService.check(domain),
-  virusTotalService.check(domain),
-  trancoRankService.check(domain)
-]);
+  // Opened once and shared by the checks that read the page
+  const page = openPage(domain);
+  page.catch(() => {});
+  const needsPage = ['headers', 'heuristics'];
 
+  const names = Object.keys(checks);
+  const answers = await Promise.all(
+    names.map((name) => (needsPage.includes(name) ? checks[name].check(domain, page) : checks[name].check(domain)))
+  );
+  const results = Object.fromEntries(names.map((name, i) => [name, answers[i]]));
 
-    // Calculate score and contributions
-    // const { maliciousScore, contributions } = calculateScore({
-    //   safeBrowsing,
-    //   phishTank,
-    //   whois,
-    //   dns,
-    //   tls,
-    //   headers,
-    //   network,
-    //   threatFeeds,
-    //   heuristics
-    // });
-    const { maliciousScore, contributions } = calculateScore({
-  safeBrowsing,
-  phishTank,
-  whois,
-  dns,
-  tls,
-  headers,
-  network,
-  threatFeeds,
-  heuristics,
-  virusTotal,
-  trancoRank
-});
-
-
-    // Build final response
-    // const result = {
-    //   domain,
-    //   maliciousScore,
-    //   contributions,
-    //   whois,
-    //   dns,
-    //   tls,
-    //   headers,
-    //   network,
-    //   threatFeeds,
-    //   heuristics,
-    //   timestamps: {
-    //     scannedAt: new Date().toISOString()
-    //   }
-    // };
-    const result = {
-  domain,
-  maliciousScore,
-  contributions,
-  whois,
-  dns,
-  tls,
-  headers,
-  network,
-  threatFeeds,
-  heuristics,
-  virusTotal,
-  trancoRank,
-  timestamps: {
-    scannedAt: new Date().toISOString()
-  }
+  const { safeBrowsing, phishTank, threatFeeds, ...rest } = results;
+  return {
+    domain,
+    ...calculateScore(results),
+    ...rest,
+    threatFeeds: { ...threatFeeds, phishTank: phishTank.phishTankFlagged },
+    timestamps: { scannedAt: new Date().toISOString() }
+  };
 };
 
-
-    return result;
-  } catch (error) {
-    console.error(`Error scanning domain ${domain}:`, error);
-    throw error;
-  }
-};
-
-module.exports = {
-  scanDomain
-};
+module.exports = { scanDomain };

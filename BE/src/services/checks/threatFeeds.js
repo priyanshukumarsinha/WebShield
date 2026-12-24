@@ -1,46 +1,22 @@
+const { createFeed } = require('../../lib/feed');
+
+const feeds = {
+  openPhish: createFeed('https://raw.githubusercontent.com/openphish/public_feed/refs/heads/main/feed.txt'),
+  urlHaus: createFeed('https://urlhaus.abuse.ch/downloads/hostfile/')
+};
+
 /**
- * Collects data from various threat feeds
- * Note: Most of these are simulated for the example
+ * Checks the domain against OpenPhish and URLhaus.
+ * A list that could not be read gives null, not "safe".
  */
-const check = async (domain) => {
-  try {
-    // PhishTank is already covered by the phishTank module
-    // We're using a stub here to consistently format the data
-    
-    // OpenPhish (simulated)
-    const openPhish = simulateOpenPhishCheck(domain);
-    
-    // URLhaus (simulated)
-    const urlHaus = simulateURLHausCheck(domain);
-    
-    return {
-      phishTank: false, // This is updated from the actual PhishTank check
-      openPhish,
-      urlHaus
-    };
-  } catch (error) {
-    console.error('Threat feeds check error:', error.message);
-    return {
-      phishTank: false,
-      openPhish: false,
-      urlHaus: false,
-      error: `Threat Feeds Error: ${error.message}`
-    };
-  }
-};
-
-// Simulate OpenPhish check
-const simulateOpenPhishCheck = (domain) => {
-  // For the example, always return false
-  // In a real implementation, this would query the OpenPhish API
-  return false;
-};
-
-// Simulate URLhaus check
-const simulateURLHausCheck = (domain) => {
-  // For the example, always return false
-  // In a real implementation, this would query the URLhaus API
-  return false;
+const check = async (domain, sources = feeds) => {
+  const [openPhish, urlHaus] = await Promise.all([sources.openPhish.has(domain), sources.urlHaus.has(domain)]);
+  const missing = [openPhish === null && 'OpenPhish', urlHaus === null && 'URLhaus'].filter(Boolean);
+  return {
+    openPhish,
+    urlHaus,
+    ...(missing.length > 0 && { error: `Could not read: ${missing.join(', ')}` })
+  };
 };
 
 module.exports = { check };

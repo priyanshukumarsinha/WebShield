@@ -27,7 +27,7 @@ const TrancoRankInfo: React.FC<TrancoRankInfoProps> = ({ trancoRank }) => {
         
         <div className="border-b pb-2">
           <p className="text-sm text-gray-500">Trustworthy</p>
-          <p className={`font-medium ${trancoRank.trustworthy ? 'text-green-600' : 'text-red-600'}`}>
+          <p className={`font-medium ${trancoRank.trustworthy ? 'text-green-600' : 'text-gray-500'}`}>
             {formatYesNo(trancoRank.trustworthy)}
           </p>
         </div>

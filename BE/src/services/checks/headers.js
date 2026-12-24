@@ -1,9 +1,8 @@
-const axios = require('axios');
 
 /**
  * Checks HTTP security headers for a domain
  */
-const check = async (domain) => {
+const check = async (domain, page) => {
   const defaultResponse = {
     server: null,
     cfRay: null,
@@ -16,14 +15,7 @@ const check = async (domain) => {
   };
 
   try {
-    const response = await axios.get(`https://${domain}`, {
-      timeout: 5000,
-      validateStatus: () => true,
-      maxRedirects: 5,
-      headers: {
-        'User-Agent': 'WebShield Security Scanner/1.0'
-      }
-    });
+    const response = await page;
     
     const headers = response.headers;
     
