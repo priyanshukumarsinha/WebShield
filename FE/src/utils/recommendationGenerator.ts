@@ -1,52 +1,18 @@
 import type { Contribution, Recommendation } from '../types';
 
-export const generateRecommendations = (contributions: Contribution[]): Recommendation[] => {
-  return contributions
-    .filter(contribution => contribution.weight > 0)
-    .map(contribution => {
-      const { feature } = contribution;
-      
-      switch (feature) {
-        case 'Domain Age':
-          return {
-            issue: 'Recently created domain',
-            action: 'Consider using an established domain with longer history for improved trust.'
-          };
-        case 'Missing DMARC':
-          return {
-            issue: 'Domain missing DMARC record',
-            action: 'Add a DMARC record to protect against email spoofing and phishing attacks.'
-          };
-        case 'Missing HSTS':
-          return {
-            issue: 'Site missing HSTS header',
-            action: 'Enable HTTP Strict Transport Security (HSTS) header to enforce secure connections.'
-          };
-        case 'Missing CSP':
-          return {
-            issue: 'Site missing Content Security Policy',
-            action: 'Configure Content Security Policy to prevent cross-site scripting (XSS) attacks.'
-          };
-        case 'Missing X-Frame-Options':
-          return {
-            issue: 'Site missing X-Frame-Options header',
-            action: 'Set X-Frame-Options header to prevent clickjacking attacks.'
-          };
-        case 'Redirect Chain':
-          return {
-            issue: 'Long redirect chain',
-            action: 'Review redirect chain and reduce to fewer than 3 redirects for better performance and security.'
-          };
-        case 'Domain Reputation':
-          return {
-            issue: 'Low Tranco rank',
-            action: 'Improve domain reputation through quality backlinks and consistent, trustworthy content.'
-          };
-        default:
-          return {
-            issue: feature,
-            action: 'Review and address this security issue to improve overall security posture.'
-          };
-      }
-    });
+// How an owner can fix each point. Points without a fix here, such as the age of a domain, are left out.
+const FIXES: Record<string, Recommendation> = {
+  'SSL Expiry': { issue: 'Certificate has expired or expires soon', action: 'Renew the certificate and turn on automatic renewal.' },
+  'Untrusted Certificate': { issue: 'Browsers do not trust the certificate', action: 'Get a certificate for this exact address, such as a free one from Let\'s Encrypt.' },
+  'No HTTPS': { issue: 'The site opens without encryption', action: 'Add a certificate and send visitors from http to https.' },
+  'Missing SPF': { issue: 'No SPF record', action: 'Add an SPF record that lists who may send email for the domain.' },
+  'Missing DMARC': { issue: 'No DMARC record', action: 'Add a DMARC record, so faked email from the domain can be refused.' },
+  'Missing HSTS': { issue: 'No HSTS header', action: 'Add the Strict-Transport-Security header, so browsers always use https.' },
+  'Missing CSP': { issue: 'No Content Security Policy', action: 'Add a Content-Security-Policy header to limit which scripts can run.' },
+  'Missing X-Frame-Options': { issue: 'No X-Frame-Options header', action: 'Add the X-Frame-Options header, so other sites cannot show yours inside a frame.' },
+  'Redirect Chain': { issue: 'Long redirect chain', action: 'Send visitors to the final page in one or two steps.' },
+  'IP Blacklisted': { issue: 'Server address is on a blacklist', action: 'Look the address up on Spamhaus, fix the cause and ask for removal.' }
 };
+
+export const generateRecommendations = (contributions: Contribution[]): Recommendation[] =>
+  contributions.flatMap(({ feature }) => FIXES[feature] ?? []);

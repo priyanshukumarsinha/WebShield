@@ -1,33 +1,26 @@
 import React from 'react';
 import { AlertTriangle, Shield } from 'lucide-react';
 import { formatScoreColor, formatScoreBgColor } from '../../utils/formatter';
+import type { Risk } from '../../utils/risk';
 
 interface MaliciousScoreProps {
   score: number;
+  risk: Risk;
 }
 
-const MaliciousScore: React.FC<MaliciousScoreProps> = ({ score }) => {
+const MaliciousScore: React.FC<MaliciousScoreProps> = ({ score, risk }) => {
   const scoreColor = formatScoreColor(score);
   const scoreBgColor = formatScoreBgColor(score);
   
-  let riskLevel = 'Low Risk';
-  let icon = <Shield className="h-8 w-8 text-green-500" />;
-  
-  if (score > 25 && score <= 50) {
-    riskLevel = 'Medium Risk';
-    icon = <Shield className="h-8 w-8 text-amber-500" />;
-  } else if (score > 50 && score <= 75) {
-    riskLevel = 'High Risk';
-    icon = <AlertTriangle className="h-8 w-8 text-orange-500" />;
-  } else if (score > 75) {
-    riskLevel = 'Critical Risk';
-    icon = <AlertTriangle className="h-8 w-8 text-red-500" />;
-  }
+  const isRisky = score > 50;
+  const icon = isRisky
+    ? <AlertTriangle className={`h-8 w-8 ${scoreColor}`} />
+    : <Shield className={`h-8 w-8 ${scoreColor}`} />;
 
   return (
     <div className="bg-white rounded-lg shadow-md p-6 mb-6">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-semibold text-gray-800">Malicious Score</h2>
+        <h2 className="text-xl font-semibold text-gray-800">Risk Score</h2>
         {icon}
       </div>
       
@@ -64,8 +57,9 @@ const MaliciousScore: React.FC<MaliciousScoreProps> = ({ score }) => {
         </div>
         
         <div className={`text-lg font-semibold ${scoreColor}`}>
-          {riskLevel}
+          {risk.label}
         </div>
+        <p className="mt-2 max-w-xl text-center text-sm text-gray-600">{risk.advice}</p>
         
         <div className="w-full bg-gray-200 rounded-full h-2.5 mt-4">
           <div 

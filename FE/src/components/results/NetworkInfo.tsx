@@ -34,14 +34,9 @@ const NetworkInfo: React.FC<NetworkInfoProps> = ({ network }) => {
         
         <div className="border-b pb-2">
           <p className="text-sm text-gray-500">RBL Blacklisted</p>
-          <p className={`font-medium ${network.rblBlacklisted ? 'text-red-600' : 'text-green-600'}`}>
+          <p className={`font-medium ${network.rblBlacklisted === null ? 'text-gray-500' : network.rblBlacklisted ? 'text-red-600' : 'text-green-600'}`}>
             {formatYesNo(network.rblBlacklisted)}
           </p>
-        </div>
-        
-        <div className="border-b pb-2">
-          <p className="text-sm text-gray-500">Passive DNS Count</p>
-          <p className="font-medium">{network.passiveDnsCount}</p>
         </div>
       </div>
     </div>

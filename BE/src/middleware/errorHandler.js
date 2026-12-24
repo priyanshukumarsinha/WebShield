@@ -6,7 +6,8 @@ const errorHandler = (err, req, res, next) => {
   console.error(err.stack);
 
   const statusCode = err.statusCode || 500;
-  const message = err.message || 'Internal Server Error';
+  // our own mistakes go to the log, not to the visitor
+  const message = statusCode < 500 ? err.message : 'Something went wrong. Please try again.';
 
   res.status(statusCode).json({
     error: {

@@ -12,7 +12,7 @@ const Recommendations: React.FC<RecommendationsProps> = ({ recommendations }) =>
   
   return (
     <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-      <h2 className="text-xl font-semibold text-gray-800 mb-4">Recommendations</h2>
+      <h2 className="text-xl font-semibold text-gray-800 mb-4">If This Is Your Website</h2>
       
       <div className="divide-y divide-gray-200">
         {recommendations.map((recommendation, index) => (

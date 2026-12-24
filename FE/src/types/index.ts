@@ -1,6 +1,10 @@
 export interface ScanResult {
+  id: string;
+  domain: string;
+  hostedOn: string | null;
   maliciousScore: number;
   contributions: Contribution[];
+  notChecked: string[];
   whois: Whois;
   dns: Dns;
   tls: Tls;
@@ -13,23 +17,28 @@ export interface ScanResult {
   timestamps: Timestamps;
 }
 
+// Set when a check could not run, with the reason
+interface Check {
+  error?: string;
+}
+
 export interface Contribution {
   feature: string;
   description: string;
   weight: number;
 }
 
-export interface Whois {
+export interface Whois extends Check {
   registrar: string | null;
   creationDate: string | null;
   updatedDate: string | null;
   expirationDate: string | null;
   nameServers: string[];
   status: string[];
-  ageDays: number;
+  ageDays: number | null;
 }
 
-export interface Dns {
+export interface Dns extends Check {
   usingCloudflareNS: boolean;
   mxRecords: MxRecord[];
   spfRecord: string;
@@ -41,17 +50,17 @@ export interface MxRecord {
   priority: number;
 }
 
-export interface Tls {
+export interface Tls extends Check {
   issuer: string;
   validFrom: string;
   validTo: string;
   daysToExpiry: number;
+  trusted: boolean | null;
   tlsVersion: string;
   ciphers: string[];
-  ctLogEntries: number;
 }
 
-export interface Headers {
+export interface Headers extends Check {
   server: string | null;
   cfRay: string | null;
   hsts: boolean;
@@ -60,33 +69,33 @@ export interface Headers {
   statusCode: number;
 }
 
-export interface Network {
+export interface Network extends Check {
   ipAddress: string;
   asn: string;
   asName: string;
   country: string;
-  rblBlacklisted: boolean;
-  passiveDnsCount: number;
+  rblBlacklisted: boolean | null;
 }
 
 export interface ThreatFeeds {
   phishTank: boolean;
-  openPhish: boolean;
-  urlHaus: boolean;
+  openPhish: boolean | null;
+  urlHaus: boolean | null;
 }
 
-export interface Heuristics {
-  jsObfuscationScore: string;
+export interface Heuristics extends Check {
+  servedOverHttps: boolean | null;
+  jsObfuscationScore: number;
   redirectChainLength: number;
   externalFormDestinations: number;
 }
 
-export interface VirusTotal {
+export interface VirusTotal extends Check {
   enginesFlagged: number;
   engines: string[];
 }
 
-export interface TrancoRank {
+export interface TrancoRank extends Check {
   rank: number;
   trustworthy: boolean;
 }
